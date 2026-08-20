@@ -470,3 +470,56 @@ print("Size:",data["size"])
 print("Dimensions:", data["id"])
 
 regions = list(data["dimension"]["Region"]["category"]["index"].keys())
+ages = list(data["dimension"]["Alder"]["category"]["index"].keys())
+sexes = list(data["dimension"]["Kon"]["category"]["index"].keys())
+years = list(data["dimension"]["Tid"]["category"]["index"].keys())
+
+rows = []
+
+for region in regions:
+    for age in ages:
+        for sex in sexes:
+            for year in years:
+                rows.append([
+                    region,
+                    age,
+                    sex,
+                    year
+                ])
+
+df = pd.DataFrame(
+    rows,
+    columns=["Region", "Age", "Sex", "Year"]
+)
+df["Population"] = data["value"]
+
+# print(df.head(20))
+# print("\nShape:", df.shape)
+#
+# print(df.dtypes)
+# print(df.isna().sum())
+# print(df["Region"].nunique())
+# print(df["Age"].unique())
+# print(df["Year"].unique())
+
+df["Year"] = df["Year"].astype(int)
+df["Age"] = df["Age"].str.replace("+", "", regex=False).astype(int)
+# print(df.dtypes)
+# print(df.head())
+
+print(data["dimension"]["Region"]["category"].keys())
+print(data["dimension"]["Kon"]["category"])
+
+region_labels = data["dimension"]["Region"]["category"]["label"]
+
+sex_labels = data["dimension"]["Kon"]["category"]["label"]
+
+df["Municipality"] = df["Region"].map(region_labels)
+
+df["Sex"] = df["Sex"].map(sex_labels)
+
+df = df[
+    ["Region", "Municipality", "Age", "Sex", "Year", "Population"]
+]
+
+print(df.head(20))
