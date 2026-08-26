@@ -436,8 +436,6 @@ query = {
       "selection": {
         "filter": "item",
         "values": [
-          "2023",
-          "2024"
         ]
       }
     }
@@ -447,27 +445,56 @@ query = {
   }
 }
 
-response = requests.post(URL, json=query)
 
-print(response.status_code)
+year_batches = [
+    ["2000"],
+    ["2001"],
+    ["2002"],
+    ["2003"],
+    ["2004"],
+    ["2005"],
+    ["2006"],
+    ["2007"],
+    ["2008"],
+    ["2009"],
+    ["2010"],
+    ["2011"],
+    ["2012"],
+    ["2013"],
+    ["2014"],
+    ["2015"],
+    ["2016"],
+    ["2017"],
+    ["2018"],
+    ["2019"],
+    ["2020"],
+    ["2021"],
+    ["2022"],
+    ["2023"],
+    ["2024"]
+]
+
+all_dfs = [] #all DataFrames
+
+for years in year_batches:
+
+    print(f"Downloading: {years[0]}-{years[-1]}")
+
+    for q in query["query"]:
+        if q["code"] == "Tid":
+            q["selection"]["values"] = years
+
+    response = requests.post(URL, json=query)
+
+    print("Status:", response.status_code)
+
+    if response.status_code != 200:
+        print("Błąd:", response.text)
+        continue
+
+data = response.json()
 
 
-try:
-  data = response.json()
-except requests.exceptions.JSONDecodeError:
-  print("Odpowiedź nie jest poprawnym JSON")
-  print("Treść:", response.text)
-
-except requests.exceptions.HTTPError as e:
-  print("HTTPError:", e)
-except requests.exceptions.ConnectTimeout:
-  print("Serwer nie odpowiada - timeout")
-except requests.exceptions.ConnectionError as c:
-  print("ConnectionError:", c)
-
-print("Size:",data["size"])
-
-print("Dimensions:", data["id"])
 
 regions = list(data["dimension"]["Region"]["category"]["index"].keys())
 ages = list(data["dimension"]["Alder"]["category"]["index"].keys())
@@ -507,8 +534,8 @@ df["Age"] = df["Age"].str.replace("+", "", regex=False).astype(int)
 # print(df.dtypes)
 # print(df.head())
 
-print(data["dimension"]["Region"]["category"].keys())
-print(data["dimension"]["Kon"]["category"])
+# print(data["dimension"]["Region"]["category"].keys())
+# print(data["dimension"]["Kon"]["category"])
 
 region_labels = data["dimension"]["Region"]["category"]["label"]
 
@@ -523,3 +550,11 @@ df = df[
 ]
 
 print(df.head(20))
+
+all_dfs.append(df)
+
+df = pd.concat(all_dfs, ignore_index=True)
+
+print(df.head())
+
+df.to_csv("sweden_population_2000_2024.csv", index=False)
