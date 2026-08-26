@@ -485,76 +485,43 @@ for years in year_batches:
             q["selection"]["values"] = years
 
     response = requests.post(URL, json=query)
-
     print("Status:", response.status_code)
 
     if response.status_code != 200:
         print("Błąd:", response.text)
         continue
 
-data = response.json()
+    data = response.json()
+
+    regions = list(data["dimension"]["Region"]["category"]["index"].keys())
+    ages = list(data["dimension"]["Alder"]["category"]["index"].keys())
+    sexes = list(data["dimension"]["Kon"]["category"]["index"].keys())
+    years_list = list(data["dimension"]["Tid"]["category"]["index"].keys())
+
+    rows = []
+    for region in regions:
+        for age in ages:
+            for sex in sexes:
+                for year in years_list:
+                    rows.append([region, age, sex, year])
+
+    df = pd.DataFrame(rows, columns=["Region", "Age", "Sex", "Year"])
+    df["Population"] = data["value"]
+
+    df["Year"] = df["Year"].astype(int)
+    df["Age"] = df["Age"].str.replace("+", "", regex=False).astype(int)
+
+    region_labels = data["dimension"]["Region"]["category"]["label"]
+    sex_labels = data["dimension"]["Kon"]["category"]["label"]
+
+    df["Municipality"] = df["Region"].map(region_labels)
+    df["Sex"] = df["Sex"].map(sex_labels)
+
+    df = df[["Region", "Municipality", "Age", "Sex", "Year", "Population"]]
+
+    all_dfs.append(df)
 
 
-
-regions = list(data["dimension"]["Region"]["category"]["index"].keys())
-ages = list(data["dimension"]["Alder"]["category"]["index"].keys())
-sexes = list(data["dimension"]["Kon"]["category"]["index"].keys())
-years = list(data["dimension"]["Tid"]["category"]["index"].keys())
-
-rows = []
-
-for region in regions:
-    for age in ages:
-        for sex in sexes:
-            for year in years:
-                rows.append([
-                    region,
-                    age,
-                    sex,
-                    year
-                ])
-
-df = pd.DataFrame(
-    rows,
-    columns=["Region", "Age", "Sex", "Year"]
-)
-df["Population"] = data["value"]
-
-# print(df.head(20))
-# print("\nShape:", df.shape)
-#
-# print(df.dtypes)
-# print(df.isna().sum())
-# print(df["Region"].nunique())
-# print(df["Age"].unique())
-# print(df["Year"].unique())
-
-df["Year"] = df["Year"].astype(int)
-df["Age"] = df["Age"].str.replace("+", "", regex=False).astype(int)
-# print(df.dtypes)
-# print(df.head())
-
-# print(data["dimension"]["Region"]["category"].keys())
-# print(data["dimension"]["Kon"]["category"])
-
-region_labels = data["dimension"]["Region"]["category"]["label"]
-
-sex_labels = data["dimension"]["Kon"]["category"]["label"]
-
-df["Municipality"] = df["Region"].map(region_labels)
-
-df["Sex"] = df["Sex"].map(sex_labels)
-
-df = df[
-    ["Region", "Municipality", "Age", "Sex", "Year", "Population"]
-]
-
-print(df.head(20))
-
-all_dfs.append(df)
-
-df = pd.concat(all_dfs, ignore_index=True)
-
-print(df.head())
-
-df.to_csv("sweden_population_2000_2024.csv", index=False)
+final_df = pd.concat(all_dfs, ignore_index=True)
+print(final_df.head())
+final_df.to_csv("sweden_population_2000_2024.csv", index=False)
